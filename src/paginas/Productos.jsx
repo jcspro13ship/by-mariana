@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useDatos } from '../datos'
 import { precios, costear, pesos, pct, num, nuevoId, lista as listaConfig, niveles } from '../calculos'
-import { Modal, Campo, Texto, Numero, Selector, Vacio, ChipMargen, confirmar } from '../ui'
+import { Modal, Campo, Texto, Numero, Selector, Vacio, ChipMargen, confirmar, PdfListo } from '../ui'
 import { pdfListaPrecios } from '../pdf'
 
 const nuevaVariante = () => ({ id: nuevoId('var'), nombre: '', horas: '', otros: '', precio_manual: '', stock: '', materiales: [] })
@@ -13,6 +13,7 @@ export default function Productos() {
   const [buscar, setBuscar] = useState('')
   const [verInactivos, setVerInactivos] = useState(false)
   const [pidiendoLista, setPidiendoLista] = useState(false)
+  const [pdfListo, setPdfListo] = useState(null)
   const { config, materiales } = db
 
   const cats = [...new Set(db.productos.map((p) => p.categoria).filter(Boolean))].sort()
@@ -116,13 +117,14 @@ export default function Productos() {
           <p>¿Para quién es la lista?</p>
           <div className="botones-columna">
             {nombresNiveles.map((n) => (
-              <button key={n.id} className="boton" onClick={() => { pdfListaPrecios(db, n.id); setPidiendoLista(false) }}>
+              <button key={n.id} className="boton" onClick={() => { setPidiendoLista(false); setPdfListo(pdfListaPrecios(db, n.id)) }}>
                 {n.nombre}{n.descuento ? ` (−${n.descuento} %)` : ''}
               </button>
             ))}
           </div>
         </Modal>
       )}
+      {pdfListo && <PdfListo archivo={pdfListo} onCerrar={() => setPdfListo(null)} />}
     </section>
   )
 }

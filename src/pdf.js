@@ -213,21 +213,5 @@ export function pdfListaPrecios(db, tipo) {
   doc.setTextColor(...GRIS)
   doc.text(doc.splitTextToSize((config.condiciones || '') + ' Precios sujetos a cambio sin previo aviso.', W - 24), 12, Math.min(y, H - 30))
   pie(doc, config)
-  doc.save(`Lista de precios ${nombreLista} ${hoy()}.pdf`)
-}
-
-// En el celular abre el menú de compartir con el PDF adjunto (WhatsApp incluido).
-// Devuelve false si el equipo no puede compartir archivos: entonces se descarga.
-export async function compartirPdf({ doc, nombre }, texto) {
-  try {
-    const file = new File([doc.output('blob')], nombre, { type: 'application/pdf' })
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], text: texto })
-      return true
-    }
-  } catch (e) {
-    if (e?.name === 'AbortError') return true
-  }
-  doc.save(nombre)
-  return false
+  return { doc, nombre: `Lista de precios ${nombreLista} ${hoy()}.pdf` }
 }

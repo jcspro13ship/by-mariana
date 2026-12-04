@@ -303,3 +303,7 @@ fieldset:disabled input, fieldset:disabled select, fieldset:disabled textarea { 
   .kpis { grid-template-columns: 1fr 1fr; }
   .tarjeta-kpi strong { font-size: 19px; }
 }
+.nota-pdf { font-weight: 600; word-break: break-word; }
+.ayuda-pdf { display: block; margin-top: 10px; color: #6e646e; }
+a.boton { text-decoration: none; text-align: center; }
+.botones-columna .boton { white-space: normal; }

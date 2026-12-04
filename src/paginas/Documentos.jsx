@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDatos } from '../datos'
 import { ir } from '../App'
 import { costear, precioPara, totales, pesos, pct, num, hoy, mesDe, nombreMes, fechaLarga, sumarDias, niveles, nombreTipo, lista as listaConfig } from '../calculos'
-import { Modal, Campo, Texto, Numero, Selector, Vacio, Tarjeta, confirmar } from '../ui'
-import { pdfCotizacion, compartirPdf } from '../pdf'
+import { Modal, Campo, Texto, Numero, Selector, Vacio, Tarjeta, confirmar, PdfListo } from '../ui'
+import { pdfCotizacion } from '../pdf'
 
 // ---------- Editor compartido ----------
 
@@ -214,21 +214,17 @@ function EditorCotizacion({ inicial, onCerrar, onGuardar }) {
       setOcupado(false)
     }
   }
-  const pdf = async (compartir) => {
+  const [pdfListo, setPdfListo] = useState(null)
+  const pdf = async () => {
     const f = bloqueada ? doc : await guardarYDevolver()
     if (!f) return
-    const archivo = pdfCotizacion(db.config, f)
-    if (compartir) {
-      const t = totales(f)
-      const texto = `Hola${f.cliente ? ' ' + f.cliente.split(' ')[0] : ''} 💕 Te comparto la cotización ${f.numero} de ${db.config.negocio} por ${pesos(t.total)}. Quedo atenta a cualquier duda.`
-      const enviado = await compartirPdf(archivo, texto)
-      if (!enviado) window.open(`https://wa.me/${telWa(f.telefono)}?text=${encodeURIComponent(texto + ' (Te adjunto el PDF)')}`, '_blank')
-    } else {
-      archivo.doc.save(archivo.nombre)
-    }
+    const t = totales(f)
+    const texto = `Hola${f.cliente ? ' ' + f.cliente.split(' ')[0] : ''} 💕 Te comparto la cotización ${f.numero} de ${db.config.negocio} por ${pesos(t.total)}. Quedo atenta a cualquier duda.`
+    setPdfListo({ archivo: pdfCotizacion(db.config, f), texto, telefono: telWa(f.telefono) })
   }
 
   return (
+    <>
     <Modal
       ancho
       titulo={doc.numero ? `Cotización ${doc.numero}` : 'Nueva cotización'}
@@ -240,8 +236,8 @@ function EditorCotizacion({ inicial, onCerrar, onGuardar }) {
           )}
           {doc.estado === 'Anulada' && <button className="boton" onClick={() => guardarYDevolver({ estado: 'Pendiente' })}>Reactivar</button>}
           <span className="espacio" />
-          <button className="boton" disabled={!valido || ocupado} onClick={() => pdf(false)}>PDF</button>
-          <button className="boton whatsapp" disabled={!valido || ocupado} onClick={() => pdf(true)}>WhatsApp</button>
+          <button className="boton" disabled={!valido || ocupado} onClick={pdf}>PDF</button>
+          <button className="boton whatsapp" disabled={!valido || ocupado} onClick={pdf}>WhatsApp</button>
           {!bloqueada && <button className="boton" disabled={!valido || ocupado} onClick={() => guardarYDevolver()}>Guardar</button>}
           {doc.id && doc.estado === 'Pendiente' && (
             <button className="boton primario" disabled={!valido || ocupado} onClick={async () => { const f = await guardarYDevolver(); if (f) ir('ventas', 'desde/' + f.id) }}>Convertir en venta</button>
@@ -261,6 +257,8 @@ function EditorCotizacion({ inicial, onCerrar, onGuardar }) {
         <Campo etiqueta="Notas para el cliente (salen en el PDF)" ancho="completo"><textarea rows={2} value={doc.notas || ''} onChange={(e) => setDoc((d) => ({ ...d, notas: e.target.value }))} /></Campo>
       </fieldset>
     </Modal>
+    {pdfListo && <PdfListo {...pdfListo} onCerrar={() => setPdfListo(null)} />}
+    </>
   )
 }
 

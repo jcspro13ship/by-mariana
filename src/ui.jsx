@@ -1,14 +1,17 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { pct } from './calculos'
+
+let modalesAbiertos = 0
 
 export function Modal({ titulo, onCerrar, children, pie, ancho }) {
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && onCerrar()
     window.addEventListener('keydown', k)
     document.body.style.overflow = 'hidden'
+    modalesAbiertos++
     return () => {
       window.removeEventListener('keydown', k)
-      document.body.style.overflow = ''
+      if (--modalesAbiertos === 0) document.body.style.overflow = ''
     }
   }, [onCerrar])
   return (
@@ -86,4 +89,30 @@ export function Tarjeta({ titulo, valor, detalle, tono }) {
 
 export function confirmar(texto) {
   return window.confirm(texto)
+}
+
+// Ventana "Tu PDF está listo": botones directos (enlaces reales) para que el navegador
+// del celular no bloquee la descarga ni WhatsApp después de guardar en el Sheet.
+export function PdfListo({ archivo, texto, telefono, onCerrar }) {
+  const { url, file } = useMemo(() => {
+    const blob = archivo.doc.output('blob')
+    return { url: URL.createObjectURL(blob), file: new File([blob], archivo.nombre, { type: 'application/pdf' }) }
+  }, [archivo])
+  useEffect(() => () => URL.revokeObjectURL(url), [url])
+  let puedeCompartir = false
+  try { puedeCompartir = !!(navigator.canShare && navigator.canShare({ files: [file] })) } catch { /* no soportado */ }
+  const compartir = () => navigator.share({ files: [file] }).catch(() => {})
+  const wa = texto ? `https://wa.me/${telefono || ''}?text=${encodeURIComponent(texto)}` : ''
+  return (
+    <Modal titulo="Tu PDF está listo" onCerrar={onCerrar}>
+      <p className="nota-pdf">{archivo.nombre}</p>
+      <div className="botones-columna">
+        {puedeCompartir && <button className="boton whatsapp" onClick={compartir}>Compartir el PDF (WhatsApp, correo…)</button>}
+        <a className={'boton' + (puedeCompartir ? '' : ' primario')} href={url} download={archivo.nombre}>Descargar PDF</a>
+        <a className="boton" href={url} target="_blank" rel="noreferrer">Ver PDF</a>
+        {wa && <a className={'boton' + (puedeCompartir ? '' : ' whatsapp')} href={wa} target="_blank" rel="noreferrer">Abrir WhatsApp con el mensaje</a>}
+      </div>
+      {wa && <small className="ayuda-pdf">{puedeCompartir ? 'Con "Compartir" eliges WhatsApp y el chat; el PDF va adjunto.' : 'Descarga el PDF, abre el chat y adjúntalo con el clip 📎.'}</small>}
+    </Modal>
+  )
 }
